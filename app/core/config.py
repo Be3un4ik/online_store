@@ -1,3 +1,4 @@
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -6,6 +7,10 @@ class Settings(BaseSettings):
     APP_DEBUG: bool = True
 
     DATABASE_URL: str
+
+    SESSION_SECRET: str
+    SESSION_MAX_AGE: int = 28800
+    SESSION_HTTPS_ONLY: bool = False
 
     model_config = SettingsConfigDict(
         env_file=".env",

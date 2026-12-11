@@ -1,0 +1,37 @@
+<form action="/login" method="post">
+    <input
+        type="hidden"
+        name="csrf_token"
+        value="{{ csrf_token }}"
+    >
+
+    <div class="mb-3">
+        <label for="login" class="form-label">Логин</label>
+        <input
+            type="text"
+            class="form-control"
+            id="login"
+            name="login"
+            maxlength="100"
+            autocomplete="username"
+            required
+        >
+    </div>
+
+    <div class="mb-3">
+        <label for="password" class="form-label">Пароль</label>
+        <input
+            type="password"
+            class="form-control"
+            id="password"
+            name="password"
+            maxlength="128"
+            autocomplete="current-password"
+            required
+        >
+    </div>
+
+    <button type="submit" class="btn btn-primary w-100">
+        Войти
+    </button>
+</form>
