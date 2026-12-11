@@ -9,3 +9,4 @@ python-multipart
 alembic
 Faker
 argon2-cffi
+itsdangerous>=2.2,<3
