@@ -10,6 +10,8 @@ from app.auth.permissions import require_roles
 from app.routers.catalog import router as catalog_router
 from app.routers.cart import router as cart_router
 from app.routers.orders import router as orders_router
+from app.routers import supplies
+from app.routers import reviews
 
 app = FastAPI(
     title=settings.APP_NAME,
@@ -28,6 +30,8 @@ app.include_router(auth_router)
 app.include_router(catalog_router)
 app.include_router(cart_router)
 app.include_router(orders_router)
+app.include_router(supplies.router)
+app.include_router(reviews.router)
 
 @app.get("/", response_class=HTMLResponse)
 def index(

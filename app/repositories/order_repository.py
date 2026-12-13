@@ -83,3 +83,32 @@ class OrderRepository:
             .order_by(Order.order_date.desc())
         )
         return list(self.db.scalars(statement).all())
+
+    # Методы менеджерского управления.
+
+    def get_all_orders(self) -> list[Order]:
+        statement = (
+            select(Order)
+            .options(
+                selectinload(Order.items)
+                .selectinload(OrderItem.product),
+                selectinload(Order.payment),
+                selectinload(Order.delivery)
+            )
+            .order_by(Order.order_date.desc())
+        )
+        return list(self.db.scalars(statement).all())
+
+    def get_order_for_update(self, order_id: int) -> Order | None:
+        statement = (
+            select(Order)
+            .where(Order.order_id == order_id)
+            .options(
+                selectinload(Order.items)
+                .selectinload(OrderItem.product),
+                selectinload(Order.payment),
+                selectinload(Order.delivery)
+            )
+            .with_for_update()
+        )
+        return self.db.scalar(statement)

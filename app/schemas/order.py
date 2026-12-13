@@ -45,9 +45,43 @@ class OrderRead(BaseModel):
 
     order_id: int
     customer_id: int
+    employee_id: int | None
     delivery_address_id: int
     order_date: datetime
     status: str
     items: list[OrderItemRead]
     payment: PaymentRead | None
     delivery: DeliveryRead | None
+
+
+# Схемы для изменения данных менеджером.
+
+class OrderStatusUpdate(BaseModel):
+    status: Literal[
+        "confirmed",
+        "processing",
+        "shipped",
+        "completed",
+        "cancelled"
+    ]
+
+
+class PaymentStatusUpdate(BaseModel):
+    status: Literal[
+        "paid",
+        "failed",
+        "refunded"
+    ]
+
+
+class DeliveryStatusUpdate(BaseModel):
+    delivery_status: Literal[
+        "shipped",
+        "in_transit",
+        "delivered",
+        "cancelled"
+    ]
+    tracking_number: str | None = Field(
+        default=None,
+        max_length=100
+    )
