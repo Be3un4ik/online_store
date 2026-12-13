@@ -1,6 +1,7 @@
 from fastapi import Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
+from app.models.user import UserAccount
 from app.db.session import get_db
 from app.repositories.user_repository import UserRepository
 
@@ -8,7 +9,7 @@ from app.repositories.user_repository import UserRepository
 def get_current_user(
     request: Request,
     db: Session = Depends(get_db)
-):
+) -> UserAccount:
     user_id = request.session.get("user_id")
 
     if user_id is None:

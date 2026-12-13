@@ -15,6 +15,9 @@ class AuthService:
         login: str,
         password: str
     ) -> UserAccount | None:
+
+        login = login.strip()
+
         user = self.user_repository.get_by_login(login)
 
         if user is None:
