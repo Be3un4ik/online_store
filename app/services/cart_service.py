@@ -11,9 +11,11 @@ class CartService:
         self.db = db
         self.repository = CartRepository(db)
 
+    # Получение корзины покупателя.
     def get_cart(self, customer_id: int):
         return self.repository.get_active_cart(customer_id)
 
+    # Добавление товара в корзину.
     def add_item(
         self,
         customer_id: int,
@@ -21,15 +23,28 @@ class CartService:
         quantity: int
     ):
         try:
-            product = self.repository.get_active_product(product_id)
+            if quantity <= 0:
+                raise ValueError(
+                    "Количество товара должно быть больше нуля"
+                )
 
-            if product is None:
-                raise ValueError("Товар не найден или неактивен")
-
-            cart = self.repository.get_active_cart(customer_id)
+            # Сначала блокируем корзину.
+            cart = self.repository.get_active_cart(
+                customer_id,
+                for_update=True
+            )
 
             if cart is None:
                 cart = self.repository.create_cart(customer_id)
+
+            # Затем блокируем товар.
+            product = self.repository.get_active_product(
+                product_id,
+                for_update=True
+            )
+
+            if product is None:
+                raise ValueError("Товар не найден или неактивен")
 
             item = self.repository.get_item(
                 cart.cart_id,
@@ -68,6 +83,7 @@ class CartService:
             self.db.rollback()
             raise
 
+    # Изменение количества товара.
     def update_item(
         self,
         customer_id: int,
@@ -75,7 +91,16 @@ class CartService:
         quantity: int
     ):
         try:
-            cart = self.repository.get_active_cart(customer_id)
+            if quantity <= 0:
+                raise ValueError(
+                    "Количество товара должно быть больше нуля"
+                )
+
+            # Сначала блокируем корзину.
+            cart = self.repository.get_active_cart(
+                customer_id,
+                for_update=True
+            )
 
             if cart is None:
                 raise ValueError("Активная корзина не найдена")
@@ -88,7 +113,11 @@ class CartService:
             if item is None:
                 raise ValueError("Товар отсутствует в корзине")
 
-            product = self.repository.get_active_product(product_id)
+            # Затем блокируем товар.
+            product = self.repository.get_active_product(
+                product_id,
+                for_update=True
+            )
 
             if product is None:
                 raise ValueError("Товар не найден или неактивен")
@@ -106,13 +135,17 @@ class CartService:
             self.db.rollback()
             raise
 
+    # Удаление товара из корзины.
     def remove_item(
         self,
         customer_id: int,
         product_id: int
     ):
         try:
-            cart = self.repository.get_active_cart(customer_id)
+            cart = self.repository.get_active_cart(
+                customer_id,
+                for_update=True
+            )
 
             if cart is None:
                 raise ValueError("Активная корзина не найдена")

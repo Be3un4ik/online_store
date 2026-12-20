@@ -39,14 +39,17 @@ def get_customer_id(user: UserAccount) -> int:
     return user.customer_id
 
 
-def get_employee_id(user: UserAccount) -> int:
-    if user.employee_id is None:
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="У аккаунта нет профиля сотрудника"
-        )
+def get_employee_id(current_user: UserAccount) -> int | None:
+    if current_user.employee_id is not None:
+        return current_user.employee_id
 
-    return user.employee_id
+    if current_user.role.role_name == "admin":
+        return None
+
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail="У аккаунта отсутствует профиль сотрудника"
+    )
 
 
 def handle_service_error(exc: ValueError):
@@ -130,7 +133,6 @@ def get_all_orders(
     current_user: UserAccount = Depends(require_roles("manager", "admin")),
     db: Session = Depends(get_db)
 ):
-    get_employee_id(current_user)
 
     return OrderService(db).get_all_orders()
 
@@ -144,7 +146,6 @@ def get_manager_order(
     current_user: UserAccount = Depends(require_roles("manager", "admin")),
     db: Session = Depends(get_db)
 ):
-    get_employee_id(current_user)
 
     try:
         return OrderService(db).get_manager_order(order_id)

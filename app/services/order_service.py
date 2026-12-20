@@ -5,7 +5,6 @@ from decimal import Decimal
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.models.cart import Cart
 from app.models.order import Order, OrderItem
 from app.models.payment import Payment
 from app.models.delivery import Delivery
@@ -63,7 +62,10 @@ class OrderService:
             if address is None:
                 raise ValueError("Указанный адрес не найден")
 
-            product_ids = [item.product_id for item in cart.items]
+            product_ids = [
+                item.product_id
+                for item in cart.items
+            ]
 
             products = self.repository.get_products_for_update(
                 product_ids
@@ -75,7 +77,9 @@ class OrderService:
             }
 
             if len(products_by_id) != len(product_ids):
-                raise ValueError("Один или несколько товаров не найдены")
+                raise ValueError(
+                    "Один или несколько товаров не найдены"
+                )
 
             total = Decimal("0.00")
 
@@ -84,12 +88,14 @@ class OrderService:
 
                 if not product.is_active:
                     raise ValueError(
-                        f"Товар «{product.product_name}» больше недоступен"
+                        f"Товар «{product.product_name}» "
+                        f"больше недоступен"
                     )
 
                 if product.stock_quantity < cart_item.quantity:
                     raise ValueError(
-                        f"Недостаточно товара «{product.product_name}» на складе"
+                        f"Недостаточно товара "
+                        f"«{product.product_name}» на складе"
                     )
 
                 total += product.price * cart_item.quantity
@@ -115,7 +121,12 @@ class OrderService:
                     )
                 )
 
-                product.stock_quantity -= cart_item.quantity
+            self.db.add(
+                Delivery(
+                    order_id=order.order_id,
+                    delivery_status="pending"
+                )
+            )
 
             self.db.add(
                 Payment(
@@ -123,13 +134,6 @@ class OrderService:
                     amount=total,
                     payment_method=payment_method,
                     status="pending"
-                )
-            )
-
-            self.db.add(
-                Delivery(
-                    order_id=order.order_id,
-                    delivery_status="pending"
                 )
             )
 
@@ -144,16 +148,22 @@ class OrderService:
 
         except IntegrityError as exc:
             self.db.rollback()
+
             raise ValueError(
-                "Не удалось оформить заказ из-за конфликта данных"
+                "Не удалось создать заказ из-за нарушения "
+                "ограничений базы данных"
             ) from exc
+
         except Exception:
             self.db.rollback()
             raise
 
     # Операции покупателя.
 
-    def get_customer_orders(self, customer_id: int) -> list[Order]:
+    def get_customer_orders(
+        self,
+        customer_id: int
+    ) -> list[Order]:
         return self.repository.get_customer_orders(customer_id)
 
     def get_customer_order(
@@ -161,7 +171,10 @@ class OrderService:
         order_id: int,
         customer_id: int
     ) -> Order:
-        order = self.repository.get_order(order_id, customer_id)
+        order = self.repository.get_order(
+            order_id,
+            customer_id
+        )
 
         if order is None:
             raise ValueError("Заказ не найден")
@@ -174,7 +187,7 @@ class OrderService:
         return self.repository.get_all_orders()
 
     def get_manager_order(self, order_id: int) -> Order:
-        order = self.repository.get_order_for_update(order_id)
+        order = self.repository.get_order_by_id(order_id)
 
         if order is None:
             raise ValueError("Заказ не найден")
@@ -189,16 +202,21 @@ class OrderService:
 
         return order
 
+    # Обновление статуса заказа.
+
     def update_order_status(
         self,
         order_id: int,
         new_status: str,
-        employee_id: int
+        employee_id: int | None
     ) -> Order:
         try:
             order = self._get_locked_order(order_id)
 
-            allowed = self.ORDER_TRANSITIONS.get(order.status, set())
+            allowed = self.ORDER_TRANSITIONS.get(
+                order.status,
+                set()
+            )
 
             if new_status not in allowed:
                 raise ValueError(
@@ -207,9 +225,13 @@ class OrderService:
                 )
 
             if new_status == "shipped":
-                if order.payment is None or order.payment.status != "paid":
+                if (
+                    order.payment is None
+                    or order.payment.status != "paid"
+                ):
                     raise ValueError(
-                        "Нельзя отправить заказ до подтверждения оплаты"
+                        "Нельзя отправить заказ "
+                        "до подтверждения оплаты"
                     )
 
                 if (
@@ -226,7 +248,8 @@ class OrderService:
                     or order.delivery.delivery_status != "delivered"
                 ):
                     raise ValueError(
-                        "Нельзя завершить заказ до подтверждения доставки"
+                        "Нельзя завершить заказ "
+                        "до подтверждения доставки"
                     )
 
             if new_status == "cancelled":
@@ -240,9 +263,15 @@ class OrderService:
 
                 if (
                     order.payment is not None
-                    and order.payment.status not in {"pending", "failed", "refunded"}
+                    and order.payment.status not in {
+                        "pending",
+                        "failed",
+                        "refunded"
+                    }
                 ):
-                    raise ValueError("Невозможно отменить заказ")
+                    raise ValueError(
+                        "Невозможно отменить заказ"
+                    )
 
                 if (
                     order.delivery is not None
@@ -251,10 +280,6 @@ class OrderService:
                     raise ValueError(
                         "Нельзя отменить заказ после отправки доставки"
                     )
-
-                # Возвращаем товары на склад.
-                for item in order.items:
-                    item.product.stock_quantity += item.quantity
 
                 if order.delivery is not None:
                     order.delivery.delivery_status = "cancelled"
@@ -271,20 +296,28 @@ class OrderService:
             self.db.rollback()
             raise
 
+    # Обновление статуса оплаты.
+
     def update_payment_status(
         self,
         order_id: int,
         new_status: str,
-        employee_id: int
+        employee_id: int | None
     ) -> Order:
         try:
             order = self._get_locked_order(order_id)
 
             if order.payment is None:
-                raise ValueError("Для заказа не найдена оплата")
+                raise ValueError(
+                    "Для заказа не найдена оплата"
+                )
 
             current_status = order.payment.status
-            allowed = self.PAYMENT_TRANSITIONS.get(current_status, set())
+
+            allowed = self.PAYMENT_TRANSITIONS.get(
+                current_status,
+                set()
+            )
 
             if new_status not in allowed:
                 raise ValueError(
@@ -294,13 +327,16 @@ class OrderService:
 
             if order.status in {"completed", "cancelled"}:
                 raise ValueError(
-                    "Нельзя изменить оплату завершённого или отменённого заказа"
+                    "Нельзя изменить оплату завершённого "
+                    "или отменённого заказа"
                 )
 
             order.payment.status = new_status
 
             if new_status == "paid":
-                order.payment.payment_date = datetime.now(timezone.utc)
+                order.payment.payment_date = datetime.now(
+                    timezone.utc
+                )
 
             order.employee_id = employee_id
 
@@ -313,21 +349,29 @@ class OrderService:
             self.db.rollback()
             raise
 
+    # Обновление статуса доставки.
+
     def update_delivery_status(
         self,
         order_id: int,
         new_status: str,
-        employee_id: int,
+        employee_id: int | None,
         tracking_number: str | None = None
     ) -> Order:
         try:
             order = self._get_locked_order(order_id)
 
             if order.delivery is None:
-                raise ValueError("Для заказа не найдена доставка")
+                raise ValueError(
+                    "Для заказа не найдена доставка"
+                )
 
             current_status = order.delivery.delivery_status
-            allowed = self.DELIVERY_TRANSITIONS.get(current_status, set())
+
+            allowed = self.DELIVERY_TRANSITIONS.get(
+                current_status,
+                set()
+            )
 
             if new_status not in allowed:
                 raise ValueError(
@@ -337,7 +381,8 @@ class OrderService:
 
             if order.status in {"completed", "cancelled"}:
                 raise ValueError(
-                    "Нельзя изменить доставку завершённого или отменённого заказа"
+                    "Нельзя изменить доставку завершённого "
+                    "или отменённого заказа"
                 )
 
             if new_status == "shipped":
@@ -346,12 +391,24 @@ class OrderService:
                         "Отправить можно только заказ в обработке"
                     )
 
-                if order.payment is None or order.payment.status != "paid":
+                if (
+                    order.payment is None
+                    or order.payment.status != "paid"
+                ):
                     raise ValueError(
                         "Перед отправкой необходимо подтвердить оплату"
                     )
 
-                order.delivery.delivery_date = datetime.now(timezone.utc)
+                order.delivery.delivery_date = datetime.now(
+                    timezone.utc
+                )
+
+            if new_status == "in_transit":
+                if order.status != "shipped":
+                    raise ValueError(
+                        "Перед началом доставки заказ "
+                        "должен иметь статус «shipped»"
+                    )
 
             if new_status == "delivered":
                 if order.status != "shipped":
@@ -372,9 +429,11 @@ class OrderService:
 
         except IntegrityError as exc:
             self.db.rollback()
+
             raise ValueError(
                 "Такой номер отслеживания уже используется"
             ) from exc
+
         except Exception:
             self.db.rollback()
             raise

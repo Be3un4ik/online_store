@@ -1,4 +1,4 @@
-
+from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -124,8 +124,18 @@ class SupplyService:
                 raise ValueError("Не все товары поставки существуют")
 
             for item in supply.items:
-                product = products_by_id[item.product_id]
-                product.stock_quantity += item.quantity
+                self.db.execute(
+                    text("""
+                        SELECT increase_product_stock(
+                            :product_id,
+                            :quantity
+                        )
+                    """),
+                    {
+                        "product_id": item.product_id,
+                        "quantity": item.quantity
+                    }
+                )
 
             supply.status = "received"
 

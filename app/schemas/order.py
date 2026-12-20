@@ -1,5 +1,4 @@
-
-from datetime import datetime
+﻿from datetime import datetime
 from decimal import Decimal
 from typing import Literal
 
@@ -8,10 +7,19 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.schemas.catalog import ProductRead
 
 
+# Создание заказа
+
 class OrderCreate(BaseModel):
     delivery_address_id: int = Field(gt=0)
-    payment_method: Literal["card", "cash", "bank_transfer"]
 
+    payment_method: Literal[
+        "card",
+        "cash",
+        "bank_transfer"
+    ]
+
+
+# Позиция заказа
 
 class OrderItemRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -20,6 +28,8 @@ class OrderItemRead(BaseModel):
     unit_price: Decimal
     product: ProductRead
 
+
+# Информация об оплате
 
 class PaymentRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -31,6 +41,8 @@ class PaymentRead(BaseModel):
     payment_date: datetime | None
 
 
+# Информация о доставке
+
 class DeliveryRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -39,6 +51,8 @@ class DeliveryRead(BaseModel):
     tracking_number: str | None
     delivery_date: datetime | None
 
+
+# Полная информация о заказе
 
 class OrderRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -49,12 +63,14 @@ class OrderRead(BaseModel):
     delivery_address_id: int
     order_date: datetime
     status: str
+
     items: list[OrderItemRead]
+
     payment: PaymentRead | None
     delivery: DeliveryRead | None
 
 
-# Схемы для изменения данных менеджером.
+# Обновление статуса заказа
 
 class OrderStatusUpdate(BaseModel):
     status: Literal[
@@ -66,6 +82,8 @@ class OrderStatusUpdate(BaseModel):
     ]
 
 
+# Обновление статуса оплаты
+
 class PaymentStatusUpdate(BaseModel):
     status: Literal[
         "paid",
@@ -74,13 +92,15 @@ class PaymentStatusUpdate(BaseModel):
     ]
 
 
+# Обновление статуса доставки
+
 class DeliveryStatusUpdate(BaseModel):
     delivery_status: Literal[
         "shipped",
         "in_transit",
-        "delivered",
-        "cancelled"
+        "delivered"
     ]
+
     tracking_number: str | None = Field(
         default=None,
         max_length=100
