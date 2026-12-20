@@ -6,3 +6,6 @@ __pycache__/
 credentials.txt
 # Database backups
 backups/*.dump
+
+test_report.json
+test_report.txt

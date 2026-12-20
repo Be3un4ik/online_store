@@ -1,3 +1,4 @@
+
 from fastapi import (
     APIRouter,
     Depends,
@@ -38,8 +39,9 @@ def login_page(request: Request):
     csrf_token = generate_csrf_token(request)
 
     return templates.TemplateResponse(
-        "login.html",
-        {
+        request=request,
+        name="login.html",
+        context={
             "request": request,
             "csrf_token": csrf_token
         }
@@ -61,8 +63,9 @@ def login(
 
     if user is None:
         return templates.TemplateResponse(
-            "login.html",
-            {
+            request=request,
+            name="login.html",
+            context={
                 "request": request,
                 "csrf_token": generate_csrf_token(request),
                 "error": "invalid_credentials"
