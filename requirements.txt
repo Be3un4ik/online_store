@@ -10,3 +10,4 @@ alembic
 Faker
 argon2-cffi
 itsdangerous>=2.2,<3
+APScheduler==3.11.0

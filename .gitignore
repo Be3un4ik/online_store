@@ -4,3 +4,5 @@ __pycache__/
 *.pyc
 # Локальные учётные данные тестовых пользователей
 credentials.txt
+# Database backups
+backups/*.dump
